@@ -1,0 +1,6 @@
+{
+  "name": "CineVerse",
+  "description": "AI-powered movie recommendation system with watchlists, ratings, and real-time data.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

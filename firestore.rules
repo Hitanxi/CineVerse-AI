@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.uid == request.auth.uid 
+          && data.email is string 
+          && data.email.size() <= 256
+          && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 1024))
+          && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 256))
+          && data.keys().hasAll(['uid', 'email', 'lastLogin'])
+          && data.keys().size() <= 7;
+      }
+
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUser(incoming()) 
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLogin']);
+
+      // Watchlist subcollection
+      match /watchlist/{movieId} {
+        function isValidWatchlistItem(data) {
+          return data.movieId is string && data.movieId.size() <= 128
+            && data.title is string && data.title.size() <= 256
+            && (data.posterUrl == null || (data.posterUrl is string && data.posterUrl.size() <= 1024))
+            && (data.year == null || (data.year is string && data.year.size() <= 16))
+            && (data.genres == null || (data.genres is list && data.genres.size() <= 10))
+            && data.keys().hasAll(['movieId', 'title', 'addedAt'])
+            && data.keys().size() <= 7;
+        }
+
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(movieId) && isValidWatchlistItem(incoming()) && incoming().addedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(movieId);
+      }
+
+      // Ratings subcollection
+      match /ratings/{movieId} {
+        function isValidRating(data) {
+          return data.movieId is string && data.movieId.size() <= 128
+            && data.rating is number && data.rating >= 0 && data.rating <= 10
+            && (data.comment == null || (data.comment is string && data.comment.size() <= 1024))
+            && data.keys().hasAll(['movieId', 'rating', 'updatedAt'])
+            && data.keys().size() <= 6;
+        }
+
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(movieId) && isValidRating(incoming()) && incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(movieId);
+      }
+
+      // History subcollection
+      match /history/{movieId} {
+        function isValidHistoryItem(data) {
+          return data.movieId is string && data.movieId.size() <= 128
+            && data.title is string && data.title.size() <= 256
+            && (data.posterUrl == null || (data.posterUrl is string && data.posterUrl.size() <= 1024))
+            && (data.year == null || (data.year is string && data.year.size() <= 16))
+            && data.keys().hasAll(['movieId', 'title', 'watchedAt'])
+            && data.keys().size() <= 6;
+        }
+
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(movieId) && isValidHistoryItem(incoming()) && incoming().watchedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(movieId);
+      }
+    }
+  }
+}

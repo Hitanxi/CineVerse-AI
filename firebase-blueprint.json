@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "WatchlistItem": {
+      "title": "Watchlist Item",
+      "description": "A movie added to a user's watchlist",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "title": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "year": { "type": "string" },
+        "genres": { "type": "array", "items": { "type": "string" } },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "title", "addedAt"]
+    },
+    "Rating": {
+      "title": "Movie Rating",
+      "description": "A rating given by a user to a movie",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "rating", "updatedAt"]
+    },
+    "HistoryItem": {
+      "title": "Recently Watched",
+      "description": "A movie recently watched by the user",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "title": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "year": { "type": "string" },
+        "watchedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["movieId", "title", "watchedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": "WatchlistItem",
+      "description": "User's saved movies"
+    },
+    "/users/{userId}/ratings/{movieId}": {
+      "schema": "Rating",
+      "description": "User's movie ratings"
+    },
+    "/users/{userId}/history/{movieId}": {
+      "schema": "HistoryItem",
+      "description": "User's recently watched movies"
+    }
+  }
+}
